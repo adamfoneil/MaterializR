@@ -7,7 +7,7 @@
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <PackageId>EFCore.MaterializR.PostgreSql</PackageId>
     <Title>EF Core MaterializR for PostgreSql</Title>
-    <Version>1.2.6</Version>
+    <Version>1.2.7</Version>
     <Authors>Adam O'Neil</Authors>
     <Company>Adam O'Neil</Company>
     <Copyright>Copyright (c) 2026 Adam O'Neil</Copyright>
@@ -15,7 +15,7 @@
     <PackageProjectUrl>https://github.com/adamfoneil/MaterializR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/adamfoneil/MaterializR</RepositoryUrl>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
-	<ReleaseNotes>More logging in RowCache.UpdateAsync</ReleaseNotes>
+	<ReleaseNotes>In RowCache, no transaction until we confirm stale rows</ReleaseNotes>
     <PackageTags>caching; efcore; materialize-framework; postgresql</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<IncludeSymbols>True</IncludeSymbols>
