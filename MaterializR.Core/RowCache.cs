@@ -154,6 +154,12 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
             try
             {
                 var staleRows = await LockStaleRowsAsync(db, tenantId, cancellationToken);
+                
+                if (Logger.IsEnabled(LogLevel.Debug))
+                {
+                    Logger.LogDebug("LockStaleRowsAsync returned {count} rows for tenant {tenantId}", staleRows.Length, tenantId);
+                }
+                
                 var keySelector = KeySelector.Compile();
                 var keys = staleRows.Select(keySelector).ToHashSet();
                 if (keys.Count == 0)
@@ -165,7 +171,18 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
                 var liveData = (await QueryLiveAsync(db, tenantId, [.. keys], cancellationToken))
                     .Where(row => keys.Contains(keySelector(row)))
                     .GroupBy(keySelector).Select(group => group.Last()).ToArray();
+
+                if (Logger.IsEnabled(LogLevel.Debug))
+                {
+                    Logger.LogDebug("QueryLiveAsync returned {count} rows for tenant {tenantId}, keys: {keys}", liveData.Length, tenantId, string.Join(", ", keys));
+                }
+
                 await UpsertFactsAsync(db, tenantId, liveData, cancellationToken);
+
+                if (Logger.IsEnabled(LogLevel.Debug))
+                {
+                    Logger.LogDebug("UpsertFactsAsync upserted {count} rows for tenant {tenantId}, keys: {keys}", liveData.Length, tenantId, string.Join(", ", liveData.Select(keySelector)));
+                }
 
                 var refreshed = liveData.Select(keySelector).ToHashSet();
                 
