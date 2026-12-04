@@ -2,8 +2,10 @@ using Demo;
 using Demo.Cache;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Data.Common;
 
 namespace Testing;
 
@@ -326,6 +328,65 @@ public sealed class RowCacheTests
     }
 
     [TestMethod]
+    public async Task UpdateAsync_StartsTransactionOnlyForStaleRowsAndReselectsThem()
+    {
+        using var scope = TestServiceProvider.Services.CreateScope();
+        await using var setup = await InitDbAsync(scope);
+        var first = NewAppointment(Tenant, 10m);
+        var second = NewAppointment(Tenant, 20m);
+        var other = NewAppointment(OtherTenant, 30m);
+        setup.Appointments.AddRange(first, second, other);
+        await setup.SaveChangesAsync();
+        setup.AppointmentPrices.AddRange(
+            new AppointmentPriceCache { TenantId = Tenant, AppointmentId = first.Id, IsStale = false },
+            new AppointmentPriceCache { TenantId = Tenant, AppointmentId = second.Id, IsStale = false },
+            new AppointmentPriceCache { TenantId = OtherTenant, AppointmentId = other.Id, IsStale = true });
+        await setup.SaveChangesAsync();
+
+        var interceptor = new TransactionStartingInterceptor();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(ApplicationDbContextFactory.ConnectionString)
+            .AddInterceptors(interceptor)
+            .Options;
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppointmentPriceRowCache>>();
+        var cache = new TrackingAppointmentPriceRowCache(logger, factory);
+        await using var db = new ApplicationDbContext(options, scope.ServiceProvider.GetRequiredService<PointsSetCache>(), cache);
+
+        Assert.AreEqual(0, await cache.UpdateAsync(db, Tenant));
+        Assert.AreEqual(0, interceptor.Starts);
+        Assert.AreEqual(0, cache.LockCalls);
+
+        await db.AppointmentPrices.Where(row => row.AppointmentId == first.Id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.IsStale, true));
+        interceptor.BeforeStart = connection =>
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE \"AppointmentPrices\" SET \"IsStale\" = 1 WHERE \"AppointmentId\" = @id";
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@id";
+            parameter.Value = second.Id;
+            command.Parameters.Add(parameter);
+            command.ExecuteNonQuery();
+        };
+
+        Assert.AreEqual(2, await cache.UpdateAsync(db, Tenant));
+        Assert.AreEqual(1, interceptor.Starts);
+        Assert.AreEqual(1, cache.LockCalls);
+        Assert.AreEqual(20m, cache.UpdatedRows[first.Id].TotalPrice);
+        Assert.AreEqual(40m, cache.UpdatedRows[second.Id].TotalPrice);
+        Assert.IsTrue(await db.AppointmentPrices.AsNoTracking().Where(row => row.TenantId == OtherTenant).Select(row => row.IsStale).SingleAsync());
+
+        interceptor.BeforeStart = null;
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        Assert.AreEqual(0, await cache.UpdateAsync(db, Tenant));
+        Assert.AreEqual(2, interceptor.Starts);
+        Assert.AreEqual(2, cache.LockCalls);
+        Assert.AreSame(transaction, db.Database.CurrentTransaction);
+        await transaction.RollbackAsync();
+    }
+
+    [TestMethod]
     public async Task MarkAndUpdateWhere_UsesSuppliedTransaction()
     {
         using var scope = TestServiceProvider.Services.CreateScope();
@@ -374,6 +435,36 @@ public sealed class RowCacheTests
     private sealed class ThrowingContextFactory : IDbContextFactory<ApplicationDbContext>
     {
         public ApplicationDbContext CreateDbContext() => throw new InvalidOperationException("Unexpected context creation");
+    }
+
+    private sealed class TransactionStartingInterceptor : DbTransactionInterceptor
+    {
+        public int Starts { get; private set; }
+        public Action<DbConnection>? BeforeStart { get; set; }
+
+        public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection, TransactionStartingEventData eventData,
+            InterceptionResult<DbTransaction> result, CancellationToken cancellationToken = default)
+        {
+            Starts++;
+            BeforeStart?.Invoke(connection);
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class TrackingAppointmentPriceRowCache(
+        ILogger<AppointmentPriceRowCache> logger, IDbContextFactory<ApplicationDbContext> factory)
+        : AppointmentPriceRowCache(logger, factory)
+    {
+        public int LockCalls { get; private set; }
+
+        protected override Task<AppointmentPriceCache[]> LockStaleRowsAsync(
+            ApplicationDbContext db, int tenantId, CancellationToken cancellationToken)
+        {
+            Assert.IsNotNull(db.Database.CurrentTransaction);
+            LockCalls++;
+            return base.LockStaleRowsAsync(db, tenantId, cancellationToken);
+        }
     }
 
     private sealed class FailingAppointmentPriceRowCache(
