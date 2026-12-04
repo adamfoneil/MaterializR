@@ -143,14 +143,16 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
     /// <summary>
     /// refreshes the stale rows of a single tenant using the supplied context
     /// </summary>
-    /// <remarks>Uses an existing transaction if present; otherwise creates and owns a refresh transaction. The caller retains ownership of the context and any existing transaction.</remarks>
+    /// <remarks>Uses an existing transaction if present; otherwise checks for stale rows before creating a refresh transaction. Rows are selected again within that transaction. The caller retains ownership of the context and any existing transaction.</remarks>
     public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, CancellationToken cancellationToken = default)
-    {
-        var ownsTransaction = db.Database.CurrentTransaction is null;
-        await using var txn = ownsTransaction ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
-
-        return await Util.LogDuration(Logger, async () =>
+        => await Util.LogDuration(Logger, async () =>
         {
+            var ownsTransaction = db.Database.CurrentTransaction is null;
+            if (ownsTransaction && !await CacheDbSet(db).AsNoTracking().ForTenant(tenantId)
+                .AnyAsync(row => row.IsStale, cancellationToken))
+                return 0;
+
+            await using var txn = ownsTransaction ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
             try
             {
                 var staleRows = await LockStaleRowsAsync(db, tenantId, cancellationToken);
@@ -160,14 +162,14 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
                     Logger.LogDebug("LockStaleRowsAsync returned {count} rows for tenant {tenantId}", staleRows.Length, tenantId);
                 }
                 
-                var keySelector = KeySelector.Compile();
-                var keys = staleRows.Select(keySelector).ToHashSet();
-                if (keys.Count == 0)
+                if (staleRows.Length == 0)
                 {
                     if (txn is not null) await txn.CommitAsync(cancellationToken);
                     return 0;
                 }
 
+                var keySelector = KeySelector.Compile();
+                var keys = staleRows.Select(keySelector).ToHashSet();
                 var liveData = (await QueryLiveAsync(db, tenantId, [.. keys], cancellationToken))
                     .Where(row => keys.Contains(keySelector(row)))
                     .GroupBy(keySelector).Select(group => group.Last()).ToArray();
@@ -216,7 +218,6 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
                 throw;
             }
         });
-    }
 
     public async Task<TCacheEntity?> GetAsync(TTenantKey tenantId, TKey key, CancellationToken cancellationToken = default) =>
         await Util.LogDuration(Logger, async () =>
