@@ -1,0 +1,18 @@
+{
+  "Owner": null,
+  "IDECommand": "C:\\Users\\adamo\\source\\repos\\MaterializR\\MaterializR.slnx",
+  "InternalLinks": [
+    {
+      "Text": "Actions",
+      "Href": "actions",
+      "LinkType": "Unspecified"
+    }
+  ],
+  "ExternalLinks": [
+    {
+      "Text": "Postgres",
+      "Href": "https://www.nuget.org/packages/EFCore.MaterializR.PostgreSql",
+      "LinkType": "NuGet"
+    }
+  ]
+}
