@@ -49,7 +49,7 @@ public class ApplicationDbContext(
         });
         ChangeTracker.AcceptAllChanges();
 
-        await _pointsRollup.MarkStaleDimensionsAsync(this, tenantId, apptChanges, cancellationToken);
+        await _pointsRollup.MarkStaleDimensionsAsync(this, tenantId, apptChanges, cancellationToken: cancellationToken);
 
         await _priceCache.MarkStaleKeysAsync(this, tenantId, priceChanges, cancellationToken);
 

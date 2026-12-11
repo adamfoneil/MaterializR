@@ -33,7 +33,7 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
     protected abstract Task<Action<UpdateSettersBuilder<TEntity>>> UpdateLiveAsync(
         DbContext dbContext, TEntity row, CancellationToken cancellationToken);
 
-    public async Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null) =>
+    public async Task<TEntity?> GetAsync(TKey key, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default) =>
         await Util.LogDuration(Logger, async () =>
         {
             using var db = DbFactory.CreateDbContext();
@@ -74,9 +74,9 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             }
 
             return row;
-        }, Util.GetCallerName(callerMemberName));
+        }, tagWith, callerMemberName);
 
-    public async Task<int> MarkStaleKeysAsync(TDbContext dbContext, TKey[] keys, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
+    public async Task<int> MarkStaleKeysAsync(TDbContext dbContext, TKey[] keys, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default)
     {
         if (!keys.Any()) return 0;
 
@@ -99,6 +99,6 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             var updatedCount = await CacheDbSet(dbContext).Where(predicate).ExecuteUpdateAsync(p => p.SetProperty(staleSelector, true), cancellationToken);
 
             return updatedCount;
-        }, Util.GetCallerName(callerMemberName));
+        }, tagWith, callerMemberName);
     }
 }

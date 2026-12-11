@@ -48,7 +48,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
     /// <summary>
     /// flag dimensions as modified, inserting where they don't exist
     /// </summary>
-    public async Task MarkStaleDimensionsAsync(TDbContext dbContext, TTenantKey tenantId, TCacheDimensions[] dimensions, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
+    public async Task MarkStaleDimensionsAsync(TDbContext dbContext, TTenantKey tenantId, TCacheDimensions[] dimensions, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default)
     {
         if (!dimensions.Any()) return;
 
@@ -68,23 +68,23 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
             }).ToArray();
 
             await UpsertStaleAsync(dbContext, tenantId, rows, cancellationToken);
-        }, Util.GetCallerName(callerMemberName));
+        }, tagWith, callerMemberName);
     }
 
     /// <summary>
     /// refreshes the stale rows of a single tenant using a new context
     /// </summary>
-    public async Task<int> UpdateAsync(TTenantKey tenantId, CancellationToken cancellationToken = default)
+    public async Task<int> UpdateAsync(TTenantKey tenantId, string? tagWith = null, CancellationToken cancellationToken = default)
     {
         using var db = DbFactory.CreateDbContext();
-        return await UpdateAsync(db, tenantId, cancellationToken);
+        return await UpdateAsync(db, tenantId, tagWith, cancellationToken: cancellationToken);
     }
 
     /// <summary>
     /// refreshes the stale rows of a single tenant using the supplied context
     /// </summary>
     /// <remarks>Uses an existing transaction if present; otherwise creates and owns a refresh transaction. The caller retains ownership of the context and any existing transaction.</remarks>
-    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
+    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default)
     {
         var ownsTransaction = db.Database.CurrentTransaction is null;
         await using var txn = ownsTransaction ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
@@ -118,7 +118,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
                 Logger.LogError(exc, "Error in UpdateAsync");
                 throw;
             }
-        }, Util.GetCallerName(callerMemberName));
+        }, tagWith, callerMemberName);
     }
 
 }
