@@ -76,7 +76,7 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
             }
 
             await UpsertStaleAsync(dbContext, tenantId, rows, cancellationToken);
-        }, GetCallerName(callerMemberName));
+        }, Util.GetCallerName(callerMemberName));
     }
 
     private const int KeyChunkSize = 1000;
@@ -115,7 +115,7 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
             }
 
             if (txn is not null) await txn.CommitAsync(cancellationToken);
-        }, GetCallerName(callerMemberName));
+        }, Util.GetCallerName(callerMemberName));
 
 
     /// <summary>
@@ -218,7 +218,7 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
                 Logger.LogError(exc, "Error in UpdateAsync");
                 throw;
             }
-        }, GetCallerName(callerMemberName));
+        }, Util.GetCallerName(callerMemberName));
 
     public async Task<TCacheEntity?> GetAsync(TTenantKey tenantId, TKey key, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null) =>
         await Util.LogDuration(Logger, async () =>
@@ -256,13 +256,5 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
             result = await CacheDbSet(db).AsNoTracking().ForTenant(tenantId).SingleOrDefaultAsync(predicate, cancellationToken);
             await txn.CommitAsync(cancellationToken);
             return result;
-        }, GetCallerName(callerMemberName));
-
-    private static string GetCallerName(string? memberName)
-    {
-        if (string.IsNullOrEmpty(memberName)) return "Unknown";
-        var frame = new System.Diagnostics.StackFrame(2);
-        var typeName = frame.GetMethod()?.DeclaringType?.Name ?? "Unknown";
-        return $"{typeName}.{memberName}";
-    }
+        }, Util.GetCallerName(callerMemberName));
 }
