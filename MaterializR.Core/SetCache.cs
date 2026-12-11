@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Runtime.CompilerServices;
 
 namespace MaterializR.Core;
 
@@ -47,7 +48,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
     /// <summary>
     /// flag dimensions as modified, inserting where they don't exist
     /// </summary>
-    public async Task MarkStaleDimensionsAsync(TDbContext dbContext, TTenantKey tenantId, TCacheDimensions[] dimensions, CancellationToken cancellationToken = default)
+    public async Task MarkStaleDimensionsAsync(TDbContext dbContext, TTenantKey tenantId, TCacheDimensions[] dimensions, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
     {
         if (!dimensions.Any()) return;
 
@@ -67,7 +68,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
             }).ToArray();
 
             await UpsertStaleAsync(dbContext, tenantId, rows, cancellationToken);
-        });
+        }, callerMemberName);
     }
 
     /// <summary>
@@ -83,7 +84,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
     /// refreshes the stale rows of a single tenant using the supplied context
     /// </summary>
     /// <remarks>Uses an existing transaction if present; otherwise creates and owns a refresh transaction. The caller retains ownership of the context and any existing transaction.</remarks>
-    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, CancellationToken cancellationToken = default)
+    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
     {
         var ownsTransaction = db.Database.CurrentTransaction is null;
         await using var txn = ownsTransaction ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
@@ -117,7 +118,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
                 Logger.LogError(exc, "Error in UpdateAsync");
                 throw;
             }
-        });
+        }, callerMemberName);
     }
 
 }

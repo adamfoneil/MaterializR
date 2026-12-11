@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging;
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 
 namespace MaterializR.Core;
 
@@ -32,7 +33,7 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
     protected abstract Task<Action<UpdateSettersBuilder<TEntity>>> UpdateLiveAsync(
         DbContext dbContext, TEntity row, CancellationToken cancellationToken);
 
-    public async Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default) =>
+    public async Task<TEntity?> GetAsync(TKey key, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null) =>
         await Util.LogDuration(Logger, async () =>
         {
             using var db = DbFactory.CreateDbContext();
@@ -73,9 +74,9 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             }
 
             return row;
-        });
+        }, callerMemberName);
 
-    public async Task<int> MarkStaleKeysAsync(TDbContext dbContext, TKey[] keys, CancellationToken cancellationToken = default)
+    public async Task<int> MarkStaleKeysAsync(TDbContext dbContext, TKey[] keys, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
     {
         if (!keys.Any()) return 0;
 
@@ -98,6 +99,6 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             var updatedCount = await CacheDbSet(dbContext).Where(predicate).ExecuteUpdateAsync(p => p.SetProperty(staleSelector, true), cancellationToken);
 
             return updatedCount;
-        });
+        }, callerMemberName);
     }
 }

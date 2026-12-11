@@ -44,7 +44,10 @@ internal static class Util
         return deleted;
     }
 
-    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, [CallerMemberName] string? methodName = null)
+    /// <summary>
+    /// use in public methods only - accepts explicit caller member name
+    /// </summary>
+    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, string? methodName)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
@@ -67,9 +70,9 @@ internal static class Util
     }
 
     /// <summary>
-    /// use in public methods only
+    /// use in public methods only - accepts explicit caller member name
     /// </summary>
-    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, [CallerMemberName] string? methodName = null)
+    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, string? methodName)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
