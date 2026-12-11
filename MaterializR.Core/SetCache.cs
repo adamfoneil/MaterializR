@@ -68,7 +68,7 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
             }).ToArray();
 
             await UpsertStaleAsync(dbContext, tenantId, rows, cancellationToken);
-        }, callerMemberName);
+        }, GetCallerName(callerMemberName));
     }
 
     /// <summary>
@@ -118,7 +118,15 @@ public abstract class SetCache<TDbContext, TCacheEntity, TCacheDimensions, TTena
                 Logger.LogError(exc, "Error in UpdateAsync");
                 throw;
             }
-        }, callerMemberName);
+        }, GetCallerName(callerMemberName));
+    }
+
+    private static string GetCallerName(string? memberName)
+    {
+        if (string.IsNullOrEmpty(memberName)) return "Unknown";
+        var frame = new System.Diagnostics.StackFrame(2);
+        var typeName = frame.GetMethod()?.DeclaringType?.Name ?? "Unknown";
+        return $"{typeName}.{memberName}";
     }
 
 }

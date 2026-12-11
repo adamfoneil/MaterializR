@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
@@ -47,12 +48,12 @@ internal static class Util
     /// <summary>
     /// use in public methods only - accepts explicit caller member name
     /// </summary>
-    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, string? methodName)
+    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, string? parentMethod, [CallerMemberName]string? directMethod = null)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
 
-        using var scope = logger.BeginScope("{MethodName}", methodName);
+        using var scope = logger.BeginScope("{ParentMethod}", parentMethod);
 
         try
         {
@@ -64,7 +65,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{MethodName} {Status} in {ElapsedMilliseconds} ms", methodName, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {ParentMethod} {Status} in {ElapsedMilliseconds} ms", directMethod, parentMethod, status, stopwatch.ElapsedMilliseconds);
             }
         }
     }
@@ -72,12 +73,12 @@ internal static class Util
     /// <summary>
     /// use in public methods only - accepts explicit caller member name
     /// </summary>
-    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, string? methodName)
+    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, string? parentMethod, [CallerMemberName]string? directMethod = null)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
 
-        using var scope = logger.BeginScope("{MethodName}", methodName);
+        using var scope = logger.BeginScope("{ParentMethod}", parentMethod);
 
         try
         {
@@ -90,7 +91,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{MethodName} {Status} in {ElapsedMilliseconds} ms", methodName, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {ParentMethod} {Status} in {ElapsedMilliseconds} ms", directMethod, parentMethod, status, stopwatch.ElapsedMilliseconds);
             }
         }
     }

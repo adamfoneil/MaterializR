@@ -74,7 +74,7 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             }
 
             return row;
-        }, callerMemberName);
+        }, GetCallerName(callerMemberName));
 
     public async Task<int> MarkStaleKeysAsync(TDbContext dbContext, TKey[] keys, CancellationToken cancellationToken = default, [CallerMemberName] string? callerMemberName = null)
     {
@@ -99,6 +99,14 @@ public abstract class InlineCache<TDbContext, TEntity, TKey>(
             var updatedCount = await CacheDbSet(dbContext).Where(predicate).ExecuteUpdateAsync(p => p.SetProperty(staleSelector, true), cancellationToken);
 
             return updatedCount;
-        }, callerMemberName);
+        }, GetCallerName(callerMemberName));
+    }
+
+    private static string GetCallerName(string? memberName)
+    {
+        if (string.IsNullOrEmpty(memberName)) return "Unknown";
+        var frame = new System.Diagnostics.StackFrame(2);
+        var typeName = frame.GetMethod()?.DeclaringType?.Name ?? "Unknown";
+        return $"{typeName}.{memberName}";
     }
 }
