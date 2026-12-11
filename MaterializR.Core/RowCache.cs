@@ -88,7 +88,7 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
     public async Task MarkStaleWhereAsync<TEntity>(
         TDbContext dbContext, TTenantKey tenantId,
         IQueryable<TEntity> query, Expression<Func<TEntity, TKey>> sourceKey,
-        CancellationToken cancellationToken = default, string? tagWith = null, [CallerMemberName] string? callerMemberName = null) =>
+        string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default) =>
         await Util.LogDuration(Logger, async () =>
         {
             var keys = await query.Select(sourceKey).Distinct().ToArrayAsync(cancellationToken);
@@ -128,24 +128,24 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
         IQueryable<TEntity> query, Expression<Func<TEntity, TKey>> sourceKey,
         CancellationToken cancellationToken = default)
     {
-        await MarkStaleWhereAsync(dbContext, tenantId, query, sourceKey, cancellationToken);
-        return await UpdateAsync(dbContext, tenantId, cancellationToken);
+        await MarkStaleWhereAsync(dbContext, tenantId, query, sourceKey, cancellationToken: cancellationToken);
+        return await UpdateAsync(dbContext, tenantId, cancellationToken: cancellationToken);
     }
 
     /// <summary>
     /// refreshes the stale rows of a single tenant using a new context
     /// </summary>
-    public async Task<int> UpdateAsync(TTenantKey tenantId, CancellationToken cancellationToken = default, string? tagWith = null, [CallerMemberName] string? callerMemberName = null)
+    public async Task<int> UpdateAsync(TTenantKey tenantId, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default)
     {
         using var db = DbFactory.CreateDbContext();
-        return await UpdateAsync(db, tenantId, cancellationToken, tagWith, callerMemberName);
+        return await UpdateAsync(db, tenantId, tagWith, callerMemberName, cancellationToken);
     }
 
     /// <summary>
     /// refreshes the stale rows of a single tenant using the supplied context
     /// </summary>
     /// <remarks>Uses an existing transaction if present; otherwise checks for stale rows before creating a refresh transaction. Rows are selected again within that transaction. The caller retains ownership of the context and any existing transaction.</remarks>
-    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, CancellationToken cancellationToken = default, string? tagWith = null, [CallerMemberName] string? callerMemberName = null)
+    public async Task<int> UpdateAsync(TDbContext db, TTenantKey tenantId, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default)
         => await Util.LogDuration(Logger, async () =>
         {
             var ownsTransaction = db.Database.CurrentTransaction is null;
@@ -220,7 +220,7 @@ public abstract class RowCache<TDbContext, TCacheEntity, TKey, TTenantKey>(
             }
         }, tagWith, callerMemberName);
 
-    public async Task<TCacheEntity?> GetAsync(TTenantKey tenantId, TKey key, CancellationToken cancellationToken = default, string? tagWith = null, [CallerMemberName] string? callerMemberName = null) =>
+    public async Task<TCacheEntity?> GetAsync(TTenantKey tenantId, TKey key, string? tagWith = null, [CallerMemberName] string? callerMemberName = null, CancellationToken cancellationToken = default) =>
         await Util.LogDuration(Logger, async () =>
         {
             using var db = DbFactory.CreateDbContext();

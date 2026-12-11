@@ -151,14 +151,14 @@ public sealed class PostgreSqlCacheTests
         var competingFactory = CreateFactory(applicationName);
         var competingCache = CreateRowCache(competingFactory);
         await using var marker = competingFactory.CreateDbContext();
-        var first = cache.UpdateAsync(Tenant, ct);
+        var first = cache.UpdateAsync(Tenant, cancellationToken: ct);
         Task<int>? second = null;
         try
         {
             var blocker = await enteredQuery.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             second = invalidate
                 ? MarkAsync()
-                : competingCache.UpdateAsync(Tenant, ct);
+                : competingCache.UpdateAsync(Tenant, cancellationToken: ct);
             await WaitForBlockedSessionAsync(setup, applicationName, blocker, ct);
             Assert.IsFalse(second.IsCompleted, "The competing operation must wait for the first refresh's row locks.");
             releaseQuery.TrySetResult();

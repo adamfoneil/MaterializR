@@ -48,12 +48,12 @@ internal static class Util
     /// <summary>
     /// use in public methods only - accepts explicit caller member name
     /// </summary>
-    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, string? parentMethod, [CallerMemberName]string? directMethod = null)
+    internal static async Task LogDuration<TClass>(ILogger<TClass> logger, Func<Task> action, string? tagWith, [CallerMemberName]string? directCaller = null)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
 
-        using var scope = logger.BeginScope("{ParentMethod}", parentMethod);
+        using var scope = logger.BeginScope("{TagWith}", tagWith);
 
         try
         {
@@ -65,7 +65,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{DirectMethod} from {ParentMethod} {Status} in {ElapsedMilliseconds} ms", directMethod, parentMethod, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds);
             }
         }
     }
@@ -73,12 +73,12 @@ internal static class Util
     /// <summary>
     /// use in public methods only - accepts explicit caller member name
     /// </summary>
-    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, string? parentMethod, [CallerMemberName]string? directMethod = null)
+    internal static async Task<TResult> LogDuration<TResult, TClass>(ILogger<TClass> logger, Func<Task<TResult>> action, string? tagWith, [CallerMemberName]string? directCaller = null)
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
 
-        using var scope = logger.BeginScope("{ParentMethod}", parentMethod);
+        using var scope = logger.BeginScope("{TagWith}", tagWith);
 
         try
         {
@@ -91,7 +91,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{DirectMethod} from {ParentMethod} {Status} in {ElapsedMilliseconds} ms", directMethod, parentMethod, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds);
             }
         }
     }
