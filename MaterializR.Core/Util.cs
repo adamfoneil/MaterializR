@@ -79,20 +79,25 @@ internal static class Util
         if (string.IsNullOrEmpty(memberName)) return "Unknown";
 
         var stackTrace = new StackTrace();
-        // Walk up the stack to find the actual caller (skip compiler/async frames)
+        // Walk up the stack to find the actual caller (skip compiler/async frames and display classes)
         for (int i = 1; i < stackTrace.FrameCount; i++)
         {
             var frame = stackTrace.GetFrame(i);
             var method = frame?.GetMethod();
+            var typeName = method?.DeclaringType?.Name;
+
+            // Skip various internal/compiler types
             if (method?.DeclaringType?.FullName?.Contains("AsyncMethodBuilderCore") == true)
                 continue;
             if (method?.DeclaringType?.Namespace?.StartsWith("System.Runtime") == true)
                 continue;
             if (method?.DeclaringType?.Name == "Util")
                 continue;
+            // Skip compiler-generated display classes (contain < and >)
+            if (typeName?.Contains('<') == true || typeName?.Contains('>') == true)
+                continue;
 
-            var typeName = method?.DeclaringType?.Name ?? "Unknown";
-            return $"{typeName}.{memberName}";
+            return $"{typeName ?? "Unknown"}.{memberName}";
         }
 
         return $"Unknown.{memberName}";
