@@ -52,8 +52,9 @@ internal static class Util
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
+        var operationId = Guid.NewGuid();
 
-        using var scope = logger.BeginScope("{TagWith}", tagWith);
+        using var scope = logger.BeginScope("{TagWith}, operation Id {OperationId}", tagWith, operationId);
 
         try
         {
@@ -65,7 +66,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms, OperationId: {OperationId}", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds, operationId);
             }
         }
     }
@@ -77,8 +78,9 @@ internal static class Util
     {
         var stopwatch = Stopwatch.StartNew();
         string status = "failed";
+        var operationId = Guid.NewGuid();
 
-        using var scope = logger.BeginScope("{TagWith}", tagWith);
+        using var scope = logger.BeginScope("{TagWith}, operation Id {OperationId}", tagWith, operationId);
 
         try
         {
@@ -91,7 +93,7 @@ internal static class Util
             stopwatch.Stop();
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds);
+                logger.LogInformation("{DirectMethod} from {TagWith} {Status} in {ElapsedMilliseconds} ms, OperationId: {OperationId}", directCaller, tagWith, status, stopwatch.ElapsedMilliseconds, operationId);
             }
         }
     }
