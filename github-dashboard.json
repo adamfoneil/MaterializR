@@ -3,8 +3,8 @@
   "IDECommand": "C:\\Users\\adamo\\source\\repos\\MaterializR\\MaterializR.slnx",
   "InternalLinks": [
     {
-      "Text": "Actions",
-      "Href": "actions",
+      "Text": "Publish Postgres",
+      "Href": "actions/workflows/publish-postgres.yml",
       "LinkType": "Unspecified"
     }
   ],
